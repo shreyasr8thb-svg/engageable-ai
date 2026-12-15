@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { NextQuestionSchema } from '../ai/schemas';
 import { ActivityRenderer } from '../activities/ActivityRenderer';
 import { BuddyMascot } from '../animations/BuddyMascot';
+import { CALMSTEP_3D_VIDEOS } from '../data/calmstep3DVideos';
 import { CALMSTEP_ACTIVITIES, selectNextDynamicActivity } from '../data/calmstepActivities';
 import { t } from '../translations';
 
@@ -119,5 +120,8 @@ describe('EngageAble AI Frontend Core', () => {
     const onCue = selectNextDynamicActivity(first, 'with_cue', 0, []);
     expect(onCue.nextMode).toBe('visual_cue_zoom');
     expect(onCue.nextActivity.category).toBe(first.category);
+
+    expect(CALMSTEP_3D_VIDEOS.length).toBe(5);
+    expect(CALMSTEP_3D_VIDEOS[0].title).toBe('Sunny Park Balloon Adventure');
   });
 });

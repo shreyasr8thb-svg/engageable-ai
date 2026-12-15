@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { CALMSTEP_3D_VIDEOS, type CalmStep3DVideo } from '../data/calmstep3DVideos';
 import {
   CALMSTEP_ACTIVITIES,
   selectNextDynamicActivity,
@@ -21,6 +22,17 @@ export interface CalmStepLoggedEvent {
   durationSec: number;
   timestamp: string;
   reason: string;
+}
+
+export interface VideoReactionEvent {
+  id: string;
+  videoId: string;
+  videoTitle: string;
+  reactionLabel: string;
+  source: 'child_tap' | 'webcam_observed';
+  interestScore: number;
+  eyeComfortMode: boolean;
+  timestamp: string;
 }
 
 export interface DemoBaselineBenchmark {
@@ -114,7 +126,14 @@ const STORAGE_KEY = 'calmstep_live_state_v1';
 interface CalmStepState {
   sessionId: string;
   participantId: string;
+  childViewMode: 'activities' | 'videos';
   activeActivity: CalmStepActivity;
+  activeVideo: CalmStep3DVideo;
+  videoIsPlaying: boolean;
+  eyeComfortMode: boolean;
+  videoReactions: VideoReactionEvent[];
+  liveCamPreviewFrame: string | null;
+
   adaptationMode: AdaptationMode;
   reactionTriggered: string | null;
   reactionMessage: string;
@@ -138,6 +157,13 @@ interface CalmStepState {
   aiTwistLoading: boolean;
   syncSourceLabel: string;
 
+  setChildViewMode: (mode: 'activities' | 'videos') => void;
+  play3DVideo: (videoId: string) => void;
+  toggleVideoPlay: () => void;
+  toggleEyeComfort: () => void;
+  logVideoReaction: (reactionLabel: string, source: 'child_tap' | 'webcam_observed') => void;
+  setLiveCamPreviewFrame: (frameDataUrl: string | null) => void;
+
   setAdaptationMode: (mode: AdaptationMode, reason?: string) => void;
   setActiveActivity: (activity: CalmStepActivity, reason?: string) => void;
   setWebcamTelemetry: (score: number, active: boolean, label: string) => void;
@@ -156,7 +182,12 @@ function broadcastSnapshot(state: CalmStepState) {
   const payload = {
     sessionId: state.sessionId,
     participantId: state.participantId,
+    childViewMode: state.childViewMode,
     activeActivity: state.activeActivity,
+    activeVideo: state.activeVideo,
+    videoIsPlaying: state.videoIsPlaying,
+    eyeComfortMode: state.eyeComfortMode,
+    videoReactions: state.videoReactions,
     adaptationMode: state.adaptationMode,
     reactionTriggered: state.reactionTriggered,
     reactionMessage: state.reactionMessage,
@@ -204,7 +235,14 @@ const saved = loadSavedInitial();
 export const useCalmStepStore = create<CalmStepState>((set, get) => ({
   sessionId: saved.sessionId || `cs_${Date.now().toString(36)}`,
   participantId: saved.participantId || 'EA-101',
+  childViewMode: saved.childViewMode || 'activities',
   activeActivity: saved.activeActivity || CALMSTEP_ACTIVITIES[0],
+  activeVideo: saved.activeVideo || CALMSTEP_3D_VIDEOS[0],
+  videoIsPlaying: saved.videoIsPlaying ?? true,
+  eyeComfortMode: saved.eyeComfortMode ?? true,
+  videoReactions: saved.videoReactions || [],
+  liveCamPreviewFrame: null, // Strictly in-memory only; never persisted
+
   adaptationMode: saved.adaptationMode || 'standard',
   reactionTriggered: null,
   reactionMessage: '',
@@ -228,10 +266,97 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
   aiTwistLoading: false,
   syncSourceLabel: 'local_and_supabase_ready',
 
+  setChildViewMode(mode) {
+    set((s) => {
+      const next = { ...s, childViewMode: mode };
+      broadcastSnapshot(next);
+      return next;
+    });
+  },
+
+  play3DVideo(videoId) {
+    const found = CALMSTEP_3D_VIDEOS.find((v) => v.id === videoId) || CALMSTEP_3D_VIDEOS[0];
+    set((s) => {
+      const next = {
+        ...s,
+        childViewMode: 'videos' as const,
+        activeVideo: found,
+        videoIsPlaying: true,
+        lastAdaptationReason: `Therapist started 3D Interactive Story Clip: "${found.title}".`,
+      };
+      broadcastSnapshot(next);
+      return next;
+    });
+  },
+
+  toggleVideoPlay() {
+    set((s) => {
+      const next = { ...s, videoIsPlaying: !s.videoIsPlaying };
+      broadcastSnapshot(next);
+      return next;
+    });
+  },
+
+  toggleEyeComfort() {
+    set((s) => {
+      const next = { ...s, eyeComfortMode: !s.eyeComfortMode };
+      broadcastSnapshot(next);
+      return next;
+    });
+  },
+
+  logVideoReaction(reactionLabel, source) {
+    const s = get();
+    const rec: VideoReactionEvent = {
+      id: `vreact_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      videoId: s.activeVideo.id,
+      videoTitle: s.activeVideo.title,
+      reactionLabel,
+      source,
+      interestScore: s.webcamInterestScore,
+      eyeComfortMode: s.eyeComfortMode,
+      timestamp: new Date().toISOString(),
+    };
+    const nextCurve = Math.min(100, s.learningCurveScore + (source === 'child_tap' ? 6 : 3));
+    set((curr) => {
+      const next = {
+        ...curr,
+        videoReactions: [rec, ...curr.videoReactions].slice(0, 40),
+        learningCurveScore: nextCurve,
+      };
+      broadcastSnapshot(next);
+      return next;
+    });
+
+    persistCalmStepEvent({
+      id: rec.id,
+      session_id: s.sessionId,
+      activity_id: rec.videoId,
+      activity_title: rec.videoTitle,
+      category: '3D Video Reaction',
+      response_tier: source,
+      adaptation_mode: s.eyeComfortMode ? 'eye_comfort' : 'standard',
+      interest_score: rec.interestScore,
+      learning_curve_score: nextCurve,
+      duration_sec: 6,
+      created_at: rec.timestamp,
+    });
+  },
+
+  setLiveCamPreviewFrame(frameDataUrl) {
+    set({ liveCamPreviewFrame: frameDataUrl });
+    try {
+      SYNC_CHANNEL?.postMessage({ type: 'CALMSTEP_CAM_FRAME', frame: frameDataUrl });
+    } catch {
+      // ignore
+    }
+  },
+
   setAdaptationMode(mode, reason) {
     set((s) => {
       const next = {
         ...s,
+        childViewMode: 'activities' as const,
         adaptationMode: mode,
         resetSecondsLeft: mode === 'calm_reset' ? 15 : 0,
         lastAdaptationReason: reason || `Therapist switched to ${mode.replace(/_/g, ' ')} mode.`,
@@ -245,6 +370,7 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
     set((s) => {
       const next = {
         ...s,
+        childViewMode: 'activities' as const,
         activeActivity: activity,
         reactionTriggered: null,
         reactionMessage: '',
@@ -332,7 +458,6 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
       return updated;
     });
 
-    // Persist asynchronously to Supabase (or local fallback)
     persistCalmStepSession({
       id: s.sessionId,
       participant_id: s.participantId,
@@ -360,7 +485,6 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
       created_at: newEvent.timestamp,
     });
 
-    // After showing gentle 3D cause-and-effect celebration (1.4s), transition smoothly to next dynamic activity
     window.setTimeout(() => {
       set((curr) => {
         const transitioned = {
@@ -380,6 +504,7 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
     set((s) => {
       const next = {
         ...s,
+        childViewMode: 'activities' as const,
         adaptationMode: 'calm_reset' as AdaptationMode,
         resetSecondsLeft: 15,
         resetRecoveries: s.resetRecoveries + 1,
@@ -433,6 +558,7 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
     set((curr) => {
       const next = {
         ...curr,
+        childViewMode: 'activities' as const,
         activeActivity: nextActivity,
         adaptationMode: nextMode,
         reactionTriggered: null,
@@ -463,9 +589,31 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
         webcamInterestScore: 89,
         learningCurveScore: 90,
         events: DEMO_BENCHMARK.sampleHistory,
-        activeActivity: CALMSTEP_ACTIVITIES[7], // Surprise Pop-Box
+        videoReactions: [
+          {
+            id: 'vr_demo_1',
+            videoId: 'vid_sunny_balloon',
+            videoTitle: 'Sunny Park Balloon Adventure',
+            reactionLabel: 'Happy / Smile',
+            source: 'child_tap' as const,
+            interestScore: 88,
+            eyeComfortMode: true,
+            timestamp: new Date(Date.now() - 120_000).toISOString(),
+          },
+          {
+            id: 'vr_demo_2',
+            videoId: 'vid_raincloud_rainbow',
+            videoTitle: "Raincloud's Cozy Rainbow",
+            reactionLabel: 'Webcam Observed: Calm Attentive Viewing',
+            source: 'webcam_observed' as const,
+            interestScore: 91,
+            eyeComfortMode: true,
+            timestamp: new Date(Date.now() - 60_000).toISOString(),
+          },
+        ],
+        activeActivity: CALMSTEP_ACTIVITIES[7],
         adaptationMode: 'standard' as AdaptationMode,
-        lastAdaptationReason: 'Loaded CalmStep Demo Dataset (5 recorded interactions vs flat-card baseline).',
+        lastAdaptationReason: 'Loaded CalmStep Demo Dataset (5 activities + 2 3D video reactions).',
       };
       broadcastSnapshot(next);
       return next;
@@ -492,6 +640,7 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
           set((curr) => {
             const next = {
               ...curr,
+              childViewMode: 'activities' as const,
               activeActivity: { ...data.activity, isAiTwist: true },
               reactionTriggered: null,
               reactionMessage: '',
@@ -505,14 +654,14 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
         }
       }
     } catch {
-      // Fallback seamlessly below
+      // fallback below
     }
-    // Deterministic fresh twist fallback
     const idx = (s.activeActivity.number + 4) % CALMSTEP_ACTIVITIES.length;
     const alt = CALMSTEP_ACTIVITIES[idx];
     set((curr) => {
       const next = {
         ...curr,
+        childViewMode: 'activities' as const,
         activeActivity: { ...alt, isAiTwist: true, title: `${alt.title} (Fresh Twist)` },
         aiTwistLoading: false,
         lastAdaptationReason: 'Served fresh deterministic 3D activity twist (offline-ready fallback).',
@@ -549,7 +698,7 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
         return;
       }
     } catch {
-      // fallback summary below
+      // fallback
     }
     const baseSec = s.baselineBenchmark.baselineSustainedSec;
     const engGain = baseSec > 0 ? Math.round(((s.sustainedEngagementSec - baseSec) / baseSec) * 100) : 0;
@@ -570,7 +719,12 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
       const fresh: CalmStepState = {
         ...get(),
         sessionId: `cs_${Date.now().toString(36)}`,
+        childViewMode: 'activities',
         activeActivity: CALMSTEP_ACTIVITIES[0],
+        activeVideo: CALMSTEP_3D_VIDEOS[0],
+        videoIsPlaying: true,
+        eyeComfortMode: true,
+        videoReactions: [],
         adaptationMode: 'standard',
         reactionTriggered: null,
         reactionMessage: '',
@@ -598,11 +752,13 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
   },
 }));
 
-// Listen for cross-tab dual-dashboard BroadcastChannel updates
 if (SYNC_CHANNEL) {
   SYNC_CHANNEL.onmessage = (ev) => {
     if (ev.data?.type === 'CALMSTEP_SYNC' && ev.data?.payload) {
       useCalmStepStore.getState().applyExternalSync(ev.data.payload);
+    }
+    if (ev.data?.type === 'CALMSTEP_CAM_FRAME') {
+      useCalmStepStore.setState({ liveCamPreviewFrame: ev.data.frame || null });
     }
   };
 }

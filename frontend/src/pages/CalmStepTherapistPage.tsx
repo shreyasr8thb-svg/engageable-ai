@@ -4,10 +4,16 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
+  Camera,
   CheckCircle2,
   Database,
+  Download,
   ExternalLink,
+  Eye,
+  Film,
   Lightbulb,
+  Pause,
+  Play,
   Sparkles,
   Timer,
   Wand2,
@@ -22,18 +28,31 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { CALMSTEP_3D_VIDEOS } from '../data/calmstep3DVideos';
 import { CALMSTEP_ACTIVITIES, type AdaptationMode, type CalmStepCategory } from '../data/calmstepActivities';
 import { TherapistLayout } from '../layouts/TherapistLayout';
+import { downloadVideoReactionReportPdf } from '../services/pdfReport';
 import { isSupabaseClientConfigured } from '../services/supabase';
 import { useCalmStepStore } from '../stores/useCalmStepStore';
 
 /**
  * Separate Therapist Live Co-Pilot Dashboard (/therapist).
- * Synchronised in real time with the Child 3D Stage via BroadcastChannel + Supabase/local fallback.
+ * Synchronised in real time with Child 3D Stage (/child):
+ * - Plays therapist-selected eye-safe 3D videos on child screen
+ * - Monitors live local webcam reaction stream & interest telemetry
+ * - Generates 3D Video Reaction PDF Reports & Post-Session Benchmarks
  */
 export const CalmStepTherapistPage: React.FC = () => {
   const {
+    sessionId,
+    participantId,
+    childViewMode,
     activeActivity,
+    activeVideo,
+    videoIsPlaying,
+    eyeComfortMode,
+    videoReactions,
+    liveCamPreviewFrame,
     adaptationMode,
     sustainedEngagementSec,
     sustainedStreak,
@@ -50,6 +69,10 @@ export const CalmStepTherapistPage: React.FC = () => {
     baselineBenchmark,
     aiSummaryText,
     aiTwistLoading,
+    setChildViewMode,
+    play3DVideo,
+    toggleVideoPlay,
+    toggleEyeComfort,
     setAdaptationMode,
     setActiveActivity,
     logResponse,
@@ -63,7 +86,6 @@ export const CalmStepTherapistPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<'All' | CalmStepCategory>('All');
   const [showPostSummary, setShowPostSummary] = useState(false);
 
-  // Format MM:SS
   const mins = Math.floor(sustainedEngagementSec / 60);
   const secs = sustainedEngagementSec % 60;
   const durationDisplay = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
@@ -94,7 +116,7 @@ export const CalmStepTherapistPage: React.FC = () => {
   return (
     <TherapistLayout
       title="CalmStep 3D — Therapist Live Co-Pilot"
-      subtitle="Synchronised real-time controls, one-tap logging, webcam interest & learning curve analytics"
+      subtitle="Live 3D video remote control, webcam reaction monitor, learning curve, and reaction reports"
     >
       {/* Top Action & Sync Strip */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-lavender-200 dark:border-slate-700 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -105,6 +127,9 @@ export const CalmStepTherapistPage: React.FC = () => {
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lavender-100 text-lavender-900 font-bold">
             Webcam Interest: {webcamInterestScore}% ({webcamActive ? 'Live Camera' : webcamStateLabel})
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold">
+            Child Screen: {childViewMode === 'videos' ? `3D Video (${activeVideo.title})` : '3D Activities'}
           </span>
         </div>
 
@@ -139,6 +164,177 @@ export const CalmStepTherapistPage: React.FC = () => {
             <ExternalLink className="w-3.5 h-3.5" />
             Open Child 3D Stage
           </Link>
+        </div>
+      </div>
+
+      {/* Live 3D Video Playlist Control + Live Child Webcam Reaction Monitor */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-white dark:bg-slate-800 rounded-2xl border-2 border-calmteal-200 dark:border-slate-700 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold flex items-center gap-2">
+                <Film className="w-4 h-4 text-calmteal-600" />
+                Therapist 3D Video Remote Player (Eye-Safe)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Select any interactive 3D story video to play live on the child&apos;s tablet or screen.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleVideoPlay}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-lavender-600 text-white text-xs font-bold"
+              >
+                {videoIsPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {videoIsPlaying ? 'Pause' : 'Play'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleEyeComfort}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                {eyeComfortMode ? 'Eye-Comfort On' : 'Eye-Comfort Off'}
+              </button>
+              {childViewMode === 'videos' && (
+                <button
+                  type="button"
+                  onClick={() => setChildViewMode('activities')}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold"
+                >
+                  Return to Activities
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {CALMSTEP_3D_VIDEOS.map((vid) => {
+              const isCurrent = childViewMode === 'videos' && activeVideo.id === vid.id;
+              return (
+                <div
+                  key={vid.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border ${
+                    isCurrent
+                      ? 'border-calmteal-500 bg-calmteal-50/70 dark:bg-calmteal-950/30'
+                      : 'border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  <div className="space-y-0.5 flex-1 min-w-[200px]">
+                    <div className="font-bold text-sm text-slate-900 dark:text-white">
+                      {vid.title}{' '}
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        ({vid.category} • {vid.durationSec}s)
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">{vid.therapistTip}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => play3DVideo(vid.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold ${
+                      isCurrent
+                        ? 'bg-calmteal-700 text-white'
+                        : 'bg-calmteal-600 text-white hover:bg-calmteal-700'
+                    }`}
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    {isCurrent ? 'Playing on Child Screen' : 'Play on Child Screen'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Live Child Webcam Reaction Monitor & Reaction Report */}
+        <div className="lg:col-span-5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-lavender-200 dark:border-slate-700 p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold flex items-center gap-2">
+                <Camera className="w-4 h-4 text-lavender-600" />
+                Live Child Webcam Reaction View
+              </h2>
+              <p className="text-xs text-slate-500">Live local stream &amp; auto-captured reaction log</p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                downloadVideoReactionReportPdf({
+                  participantId,
+                  sessionId,
+                  avgInterestScore: webcamInterestScore,
+                  eyeComfortMode,
+                  reactions: videoReactions,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-lavender-600 text-white text-xs font-bold hover:bg-lavender-700"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Reaction PDF
+            </button>
+          </div>
+
+          {/* Live Mirror Box */}
+          <div className="rounded-2xl bg-slate-900 text-white h-40 flex flex-col items-center justify-center overflow-hidden relative border border-slate-700">
+            {liveCamPreviewFrame ? (
+              <>
+                <img
+                  src={liveCamPreviewFrame}
+                  alt="Live mirrored child webcam reaction feed"
+                  className="w-full h-full object-cover -scale-x-100"
+                />
+                <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-emerald-600/90 text-[10px] font-bold">
+                  LIVE LOCAL MIRROR &bull; {webcamInterestScore}% {webcamStateLabel}
+                </span>
+              </>
+            ) : (
+              <div className="text-center px-4 space-y-1.5">
+                <Camera className="w-7 h-7 text-slate-400 mx-auto" />
+                <div className="text-xs font-bold text-slate-200">
+                  {webcamActive
+                    ? `Webcam Telemetry Active (${webcamInterestScore}% • ${webcamStateLabel})`
+                    : 'Enable Webcam on Child 3D Stage tab to view live reactions here'}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Zero video frames are stored or uploaded to servers.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Live Captured Reaction Report Timeline */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
+              <span>Captured Reactions ({videoReactions.length})</span>
+              <span>Avg Interest: {webcamInterestScore}%</span>
+            </div>
+            {videoReactions.length === 0 ? (
+              <p className="text-xs text-slate-500 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-3 text-center">
+                Play a 3D video and tap reactions or enable the child webcam to generate live reaction events.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {videoReactions.map((r) => (
+                  <div
+                    key={r.id}
+                    className="p-2.5 rounded-xl bg-lavender-50/70 dark:bg-slate-900 border border-lavender-100 dark:border-slate-700 text-xs flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white">{r.reactionLabel}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {r.videoTitle} &bull; {r.source === 'webcam_observed' ? 'Webcam Observed' : 'Child Tap'}
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border text-[11px] font-bold">
+                      {r.interestScore}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -187,7 +383,6 @@ export const CalmStepTherapistPage: React.FC = () => {
             <strong>Child Prompt:</strong> {activeActivity.promptText}
           </p>
 
-          {/* Discreet Room-Bridge Tip */}
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-calmteal-50 dark:bg-calmteal-950/30 border border-calmteal-200 dark:border-calmteal-800 text-xs text-calmteal-900 dark:text-calmteal-200">
             <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-calmteal-600" />
             <div>
@@ -195,7 +390,6 @@ export const CalmStepTherapistPage: React.FC = () => {
             </div>
           </div>
 
-          {/* One-Tap Response Logging */}
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase text-slate-500">One-Tap Live Response Logging</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -224,7 +418,6 @@ export const CalmStepTherapistPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 4 Real-Time Therapist Adaptation Controls */}
           <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
             <div className="text-xs font-bold uppercase text-slate-500">Real-Time Adaptation Modes (No Restart)</div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -279,14 +472,12 @@ export const CalmStepTherapistPage: React.FC = () => {
 
         {/* Live Learning Curve + Interest Chart */}
         <div className="lg:col-span-5 bg-white dark:bg-slate-800 rounded-2xl border border-lavender-200 dark:border-slate-700 p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-lavender-600" />
-                Live Learning Curve &amp; Interest
-              </h3>
-              <p className="text-xs text-slate-500">Tracks child learning progression &amp; webcam/task interest</p>
-            </div>
+          <div>
+            <h3 className="text-base font-bold flex items-center gap-2">
+              <Activity className="w-4 h-4 text-lavender-600" />
+              Live Learning Curve &amp; Interest
+            </h3>
+            <p className="text-xs text-slate-500">Tracks child learning progression &amp; webcam/task interest</p>
           </div>
 
           {chartData.length > 0 ? (

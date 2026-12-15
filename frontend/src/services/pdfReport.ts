@@ -185,3 +185,85 @@ export function downloadSessionReportPdf(report: any): void {
 
   doc.save(`EngageAble_Report_${report.participant_id || 'session'}_${report.id || ''}.pdf`);
 }
+
+/**
+ * Generate a downloadable PDF report for 3D Video Reactions & Live Webcam Engagement Observations.
+ */
+export function downloadVideoReactionReportPdf(params: {
+  participantId: string;
+  sessionId: string;
+  avgInterestScore: number;
+  eyeComfortMode: boolean;
+  reactions: Array<{
+    videoTitle: string;
+    reactionLabel: string;
+    source: string;
+    interestScore: number;
+    eyeComfortMode: boolean;
+    timestamp: string;
+  }>;
+}): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  let y = 18;
+
+  doc.setFillColor(13, 148, 136);
+  doc.rect(0, 0, 210, 28, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(17);
+  doc.setFont('helvetica', 'bold');
+  doc.text('CalmStep 3D — Video & Webcam Reaction Report', 14, 13);
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Eye-Safe Interactive 3D Story Observations | Non-Diagnostic Behavioral Support', 14, 21);
+
+  y = 36;
+  doc.setTextColor(30, 41, 59);
+  doc.setFontSize(10);
+  doc.text(`Participant ID: ${params.participantId}`, 14, y);
+  doc.text(`Session ID: ${params.sessionId}`, 105, y);
+  y += 6;
+  doc.text(`Average Interaction Interest: ${params.avgInterestScore}%`, 14, y);
+  doc.text(`Eye-Comfort Warm Shield: ${params.eyeComfortMode ? 'Enabled (Low Glare)' : 'Standard'}`, 105, y);
+  y += 10;
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Recorded Reactions (${params.reactions.length} events)`, 14, y);
+  y += 7;
+
+  doc.setFontSize(9);
+  if (params.reactions.length === 0) {
+    doc.setFont('helvetica', 'normal');
+    doc.text('No 3D video reactions recorded in this session yet.', 14, y);
+  } else {
+    params.reactions.slice(0, 22).forEach((r, idx) => {
+      if (y > 268) {
+        doc.addPage();
+        y = 18;
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${idx + 1}. ${r.videoTitle} — ${r.reactionLabel}`, 14, y);
+      y += 4.5;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        `Source: ${r.source === 'webcam_observed' ? 'Webcam Observed' : 'Child Interactive Tap'} | Interest: ${r.interestScore}% | ${r.timestamp.slice(11, 19)} UTC`,
+        16,
+        y
+      );
+      doc.setTextColor(30, 41, 59);
+      y += 6.5;
+    });
+  }
+
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    'Privacy & Non-Diagnostic Notice: Webcam reactions are computed locally in browser memory with zero video stored or uploaded. Observations do not constitute medical diagnoses.',
+    14,
+    280,
+    { maxWidth: 182 }
+  );
+
+  doc.save(`CalmStep_3D_Reaction_Report_${params.participantId}.pdf`);
+}

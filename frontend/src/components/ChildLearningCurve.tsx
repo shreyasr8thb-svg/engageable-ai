@@ -5,13 +5,15 @@ import type { CalmStepLoggedEvent } from '../stores/useCalmStepStore';
 interface Props {
   score: number;
   events: CalmStepLoggedEvent[];
+  totalClimbed?: number;
 }
 
 /**
  * Child-Friendly Visual Learning Curve ("My Growing Steps Hill").
  * Shows steady progress as warm stepping stones & stars climbing gently upward — never drops or punishes!
  */
-export const ChildLearningCurve: React.FC<Props> = ({ score, events }) => {
+export const ChildLearningCurve: React.FC<Props> = ({ score, events, totalClimbed }) => {
+  const stepCount = totalClimbed ?? events.length;
   const milestones = [
     { step: 1, label: 'Start!', threshold: 25 },
     { step: 2, label: 'Exploring', threshold: 45 },
@@ -28,7 +30,7 @@ export const ChildLearningCurve: React.FC<Props> = ({ score, events }) => {
           <span>My Learning Hill (Every Try Helps Me Grow!)</span>
         </div>
         <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-          {events.length} {events.length === 1 ? 'step' : 'steps'} climbed
+          {stepCount} {stepCount === 1 ? 'step' : 'steps'} climbed
         </span>
       </div>
 
