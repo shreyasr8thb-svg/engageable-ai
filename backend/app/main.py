@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database.session import ensure_database_ready
-from app.routes import ai, auth, baselines, children, health, reports, session_plans, sessions, settings as settings_routes
+from app.routes import ai, auth, baselines, calmstep, children, health, reports, session_plans, sessions, settings as settings_routes
 
 
 @asynccontextmanager
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(reports.router)
     app.include_router(baselines.router)
     app.include_router(ai.router)
+    app.include_router(calmstep.router)
     app.include_router(settings_routes.router)
     return app
 

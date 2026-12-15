@@ -87,20 +87,32 @@ export const LandingPage: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap gap-3 pt-2">
+            <Link
+              to="/child"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-lavender-600 to-calmteal-600 text-white font-bold shadow-md hover:opacity-95"
+            >
+              Open Child 3D Stage
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <Link
+              to="/therapist"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-slate-900 dark:bg-lavender-700 text-white font-bold shadow-sm hover:opacity-95"
+            >
+              Open Therapist 3D Co-Pilot
+            </Link>
             <button
               type="button"
               onClick={handleOneClickDemo}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-lavender-600 to-calmteal-600 text-white font-bold shadow-md hover:opacity-95"
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-lavender-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 hover:border-lavender-400"
             >
-              Try &ldquo;Understanding Emotions&rdquo; Demo
-              <ArrowRight className="w-5 h-5" />
+              Guided Emotions Demo
             </button>
             <button
               type="button"
               onClick={handleDashboardDemo}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-lavender-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 hover:border-lavender-400"
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-200 hover:border-lavender-400"
             >
-              One-Click Therapist Dashboard
+              Therapist Overview
             </button>
           </div>
 

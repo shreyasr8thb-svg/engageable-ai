@@ -9,7 +9,7 @@ test('Complete therapist & child adaptive demonstration workflow without console
   // 1. Landing Page -> One-Click Demo
   await page.goto('/');
   await expect(page.getByText('EngageAble AI', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /Try .*Understanding Emotions.* Demo/i }).click();
+  await page.getByRole('button', { name: /Guided Emotions Demo/i }).click();
 
   // 2. Guided Demo Page -> Verify Adaptive Branching Trace
   await expect(page).toHaveURL(/\/demo/);
@@ -51,4 +51,17 @@ test('Responsive check on Tablet (768x1024) and Mobile (390x844)', async ({ page
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/children');
   await expect(page.getByText('EA-101')).toBeVisible();
+});
+
+test('Separate Child 3D Stage and Therapist Live Co-Pilot dashboards work end-to-end', async ({ page }) => {
+  await page.goto('/child');
+  await expect(page.getByText('CalmStep 3D Child Stage')).toBeVisible();
+  await expect(page.getByText('My Learning Hill (Every Try Helps Me Grow!)')).toBeVisible();
+
+  await page.goto('/therapist');
+  await expect(page.getByText('CalmStep 3D — Therapist Live Co-Pilot')).toBeVisible();
+  await page.getByRole('button', { name: /Load Demo Dataset/i }).click();
+  await expect(page.getByText('Reset Demo Dataset')).toBeVisible();
+  await page.getByRole('button', { name: /Post-Session Comparison/i }).click();
+  await expect(page.getByText('Post-Session Comparison vs. Baseline Benchmark')).toBeVisible();
 });

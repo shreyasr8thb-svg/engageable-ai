@@ -22,6 +22,8 @@ import { useAuthStore } from '../stores/useAuthStore';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/therapist', label: 'CalmStep 3D Co-Pilot', icon: Activity },
+  { to: '/child', label: 'Child 3D Stage', icon: Sparkles },
   { to: '/children', label: 'Children', icon: Users },
   { to: '/planner', label: 'Session Planner', icon: CalendarClock },
   { to: '/library', label: 'Activity Library', icon: BookOpenCheck },

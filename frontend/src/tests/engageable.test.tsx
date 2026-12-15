@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { NextQuestionSchema } from '../ai/schemas';
 import { ActivityRenderer } from '../activities/ActivityRenderer';
 import { BuddyMascot } from '../animations/BuddyMascot';
+import { CALMSTEP_ACTIVITIES, selectNextDynamicActivity } from '../data/calmstepActivities';
 import { t } from '../translations';
 
 describe('EngageAble AI Frontend Core', () => {
@@ -100,5 +101,23 @@ describe('EngageAble AI Frontend Core', () => {
     expect(t('kn').takeBreak).toContain('ವಿರಾಮ');
     expect(t('hi').takeBreak).toContain('आराम');
     expect(t('ta').takeBreak).toContain('இடைவேளை');
+  });
+
+  it('includes all 24 CalmStep 3D activities and adapts dynamically by response tier', () => {
+    expect(CALMSTEP_ACTIVITIES).toHaveLength(24);
+    expect(CALMSTEP_ACTIVITIES.filter((a) => a.category === 'Emotions')).toHaveLength(8);
+    expect(CALMSTEP_ACTIVITIES.filter((a) => a.category === 'Communication')).toHaveLength(8);
+    expect(CALMSTEP_ACTIVITIES.filter((a) => a.category === 'Social Situations')).toHaveLength(8);
+
+    const first = CALMSTEP_ACTIVITIES[0];
+    const onPrompt1 = selectNextDynamicActivity(first, 'with_prompt', 1, []);
+    expect(onPrompt1.nextMode).toBe('simplified');
+
+    const onPrompt2 = selectNextDynamicActivity(first, 'with_prompt', 2, []);
+    expect(onPrompt2.nextMode).toBe('calm_reset');
+
+    const onCue = selectNextDynamicActivity(first, 'with_cue', 0, []);
+    expect(onCue.nextMode).toBe('visual_cue_zoom');
+    expect(onCue.nextActivity.category).toBe(first.category);
   });
 });

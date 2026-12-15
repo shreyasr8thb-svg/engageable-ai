@@ -7,6 +7,8 @@ import { AISettingsPage } from './pages/AISettingsPage';
 import { ChildLearningProfilePage } from './pages/ChildLearningProfilePage';
 import { ChildManagementPage } from './pages/ChildManagementPage';
 import { ChildSessionPage } from './pages/ChildSessionPage';
+import { CalmStepChildPage } from './pages/CalmStepChildPage';
+import { CalmStepTherapistPage } from './pages/CalmStepTherapistPage';
 import { GuidedDemoPage } from './pages/GuidedDemoPage';
 import { LandingPage } from './pages/LandingPage';
 import { LiveObserverPage } from './pages/LiveObserverPage';
@@ -64,6 +66,10 @@ export const App: React.FC = () => {
           <Route path="/settings/accessibility" element={<AccessibilitySettingsPage />} />
           <Route path="/settings/ai" element={<AISettingsPage />} />
           <Route path="/demo" element={<GuidedDemoPage />} />
+          <Route path="/child" element={<CalmStepChildPage />} />
+          <Route path="/calmstep/child" element={<CalmStepChildPage />} />
+          <Route path="/therapist" element={<CalmStepTherapistPage />} />
+          <Route path="/calmstep/therapist" element={<CalmStepTherapistPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

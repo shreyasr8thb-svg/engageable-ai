@@ -128,3 +128,32 @@ CREATE TABLE IF NOT EXISTS sessions (
   ended_at TIMESTAMPTZ,
   duration_seconds INTEGER DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS calmstep_sessions (
+  id VARCHAR(64) PRIMARY KEY,
+  participant_id VARCHAR(64) NOT NULL,
+  status VARCHAR(32) DEFAULT 'active',
+  adaptation_mode VARCHAR(32) DEFAULT 'standard',
+  sustained_engagement_sec INTEGER DEFAULT 0,
+  independent_count INTEGER DEFAULT 0,
+  cue_count INTEGER DEFAULT 0,
+  prompt_count INTEGER DEFAULT 0,
+  reset_recoveries INTEGER DEFAULT 0,
+  avg_interest_score REAL DEFAULT 0,
+  is_demo BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS calmstep_events (
+  id VARCHAR(64) PRIMARY KEY,
+  session_id VARCHAR(64) REFERENCES calmstep_sessions(id) ON DELETE CASCADE,
+  activity_id VARCHAR(80) NOT NULL,
+  activity_title VARCHAR(160) NOT NULL,
+  category VARCHAR(64) NOT NULL,
+  response_tier VARCHAR(32) NOT NULL,
+  adaptation_mode VARCHAR(32) NOT NULL,
+  interest_score REAL DEFAULT 0,
+  learning_curve_score REAL DEFAULT 0,
+  duration_sec INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);

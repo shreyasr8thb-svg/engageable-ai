@@ -221,3 +221,25 @@ def test_repeated_struggle_triggers_break_suggestion_and_grok_fallback(monkeypat
         ).json()
         assert blocked["blocked"] is True
 
+        # CalmStep twist & summary fallback verification
+        twist = client.post("/api/calmstep/twist", json={"category": "Emotions", "adaptation_mode": "simplified"})
+        assert twist.status_code == 200
+        assert len(twist.json()["activity"]["options"]) == 3
+        assert len(twist.json()["activity"]["simplifiedOptions"]) == 2
+
+        summary = client.post(
+            "/api/calmstep/summary",
+            json={
+                "sustained_engagement_sec": 320,
+                "baseline_sustained_sec": 195,
+                "independent_count": 4,
+                "cue_count": 2,
+                "prompt_count": 1,
+                "baseline_prompts": 11,
+                "reset_recoveries": 1,
+                "avg_interest_score": 88.0,
+            },
+        )
+        assert summary.status_code == 200
+        assert "summary" in summary.json()
+
