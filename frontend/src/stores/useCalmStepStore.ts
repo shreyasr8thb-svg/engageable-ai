@@ -220,10 +220,27 @@ function broadcastSnapshot(state: CalmStepState) {
   }
 }
 
+function normalizeVideo(raw?: Partial<CalmStep3DVideo> | null): CalmStep3DVideo {
+  const canonical =
+    (raw?.id && CALMSTEP_3D_VIDEOS.find((v) => v.id === raw.id)) || CALMSTEP_3D_VIDEOS[0];
+  if (!raw || !Array.isArray(raw.interactiveTargets) || raw.interactiveTargets.length === 0) {
+    return canonical;
+  }
+  return { ...canonical, ...raw, interactiveTargets: raw.interactiveTargets };
+}
+
 function loadSavedInitial(): Partial<CalmStepState> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...parsed,
+        activeVideo: normalizeVideo(parsed.activeVideo),
+        videoReactions: Array.isArray(parsed.videoReactions) ? parsed.videoReactions : [],
+        events: Array.isArray(parsed.events) ? parsed.events : [],
+      };
+    }
   } catch {
     // ignore
   }
@@ -236,8 +253,8 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
   sessionId: saved.sessionId || `cs_${Date.now().toString(36)}`,
   participantId: saved.participantId || 'EA-101',
   childViewMode: saved.childViewMode || 'activities',
-  activeActivity: saved.activeActivity || CALMSTEP_ACTIVITIES[0],
-  activeVideo: saved.activeVideo || CALMSTEP_3D_VIDEOS[0],
+  activeActivity: saved.activeActivity?.options ? saved.activeActivity : CALMSTEP_ACTIVITIES[0],
+  activeVideo: normalizeVideo(saved.activeVideo),
   videoIsPlaying: saved.videoIsPlaying ?? true,
   eyeComfortMode: saved.eyeComfortMode ?? true,
   videoReactions: saved.videoReactions || [],
@@ -748,7 +765,14 @@ export const useCalmStepStore = create<CalmStepState>((set, get) => ({
   },
 
   applyExternalSync(snapshot) {
-    set((s) => ({ ...s, ...snapshot }));
+    set((s) => ({
+      ...s,
+      ...snapshot,
+      activeVideo: snapshot.activeVideo ? normalizeVideo(snapshot.activeVideo) : s.activeVideo,
+      activeActivity: snapshot.activeActivity?.options ? snapshot.activeActivity : s.activeActivity,
+      videoReactions: Array.isArray(snapshot.videoReactions) ? snapshot.videoReactions : s.videoReactions,
+      events: Array.isArray(snapshot.events) ? snapshot.events : s.events,
+    }));
   },
 }));
 

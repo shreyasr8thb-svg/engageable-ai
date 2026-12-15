@@ -5,6 +5,7 @@ import { ActivityRenderer } from '../activities/ActivityRenderer';
 import { BuddyMascot } from '../animations/BuddyMascot';
 import { CALMSTEP_3D_VIDEOS } from '../data/calmstep3DVideos';
 import { CALMSTEP_ACTIVITIES, selectNextDynamicActivity } from '../data/calmstepActivities';
+import { useCalmStepStore } from '../stores/useCalmStepStore';
 import { t } from '../translations';
 
 describe('EngageAble AI Frontend Core', () => {
@@ -125,5 +126,12 @@ describe('EngageAble AI Frontend Core', () => {
     expect(CALMSTEP_3D_VIDEOS[0].title).toBe('Sunny Park Balloon Adventure');
     expect(CALMSTEP_3D_VIDEOS.every((v) => v.interactiveTargets.length === 3)).toBe(true);
     expect(CALMSTEP_3D_VIDEOS[0].interactiveTargets[0].label).toContain('Balloon');
+
+    // Verify legacy cached/synced payloads missing interactiveTargets normalize safely
+    useCalmStepStore.getState().applyExternalSync({
+      childViewMode: 'videos',
+      activeVideo: { id: 'vid_raincloud_rainbow', title: 'Old Cached Video', durationSec: 50 } as any,
+    });
+    expect(useCalmStepStore.getState().activeVideo.interactiveTargets.length).toBe(3);
   });
 });

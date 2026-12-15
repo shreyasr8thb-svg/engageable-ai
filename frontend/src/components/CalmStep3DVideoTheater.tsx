@@ -412,8 +412,10 @@ export const CalmStep3DVideoTheater: React.FC<Props> = ({
     return () => window.clearInterval(t);
   }, [isPlaying, video.id, video.durationSec]);
 
+  const interactiveTargets = Array.isArray(video?.interactiveTargets) ? video.interactiveTargets : [];
+
   const handleInteractiveProp = (propId: string, idx: number, customLabel?: string) => {
-    const target = video.interactiveTargets.find((t) => t.id === propId);
+    const target = interactiveTargets.find((t) => t.id === propId);
     const label = customLabel || target?.label || 'Tapped 3D Prop';
     const note = target?.rewardMessage || `Nice interactive reaction: ${label}!`;
 
@@ -476,7 +478,7 @@ export const CalmStep3DVideoTheater: React.FC<Props> = ({
             <div className="h-full bg-calmteal-500 transition-all" style={{ width: `${progressPct}%` }} />
           </div>
           <span className="text-[11px] font-bold text-lavender-700 dark:text-lavender-300">
-            Drag to look &bull; Tap 3D objects ({discoveredIds.length}/{video.interactiveTargets.length})
+            Drag to look &bull; Tap 3D objects ({discoveredIds.length}/{interactiveTargets.length})
           </span>
         </div>
       </div>
@@ -491,11 +493,11 @@ export const CalmStep3DVideoTheater: React.FC<Props> = ({
                 Touch Objects Inside 3D Video or Tap Below to Play:
               </span>
               <span className="text-calmteal-700 dark:text-calmteal-300">
-                {discoveredIds.length} / {video.interactiveTargets.length} Explored!
+                {discoveredIds.length} / {interactiveTargets.length} Explored!
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {video.interactiveTargets.map((target, idx) => {
+              {interactiveTargets.map((target, idx) => {
                 const found = discoveredIds.includes(target.id);
                 return (
                   <button
