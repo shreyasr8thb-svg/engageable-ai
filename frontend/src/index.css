@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface-bg: #f8f7fc;
+  --card-bg: #ffffff;
+}
+
+.dark {
+  --surface-bg: #0f172a;
+  --card-bg: #1e293b;
+}
+
+body {
+  background-color: var(--surface-bg);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.high-contrast {
+  filter: contrast(1.18);
+}
+
+.reduced-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Large accessible focus rings */
+:focus-visible {
+  outline: 3px solid #612cc9;
+  outline-offset: 2px;
+}
