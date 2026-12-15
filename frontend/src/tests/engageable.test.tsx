@@ -123,5 +123,7 @@ describe('EngageAble AI Frontend Core', () => {
 
     expect(CALMSTEP_3D_VIDEOS.length).toBe(5);
     expect(CALMSTEP_3D_VIDEOS[0].title).toBe('Sunny Park Balloon Adventure');
+    expect(CALMSTEP_3D_VIDEOS.every((v) => v.interactiveTargets.length === 3)).toBe(true);
+    expect(CALMSTEP_3D_VIDEOS[0].interactiveTargets[0].label).toContain('Balloon');
   });
 });

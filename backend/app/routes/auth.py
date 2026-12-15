@@ -3,9 +3,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.database.seed import hash_password
 from app.database.session import get_db
 from app.models.entities import Therapist
-from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest, TherapistOut
+from app.schemas.auth import AuthResponse, GoogleAuthRequest, LoginRequest, RegisterRequest, TherapistOut
 from app.services.auth_service import (
     create_access_token,
     register_therapist,
@@ -47,6 +48,25 @@ def demo_login(db: Session = Depends(get_db)):
     if not th:
         raise HTTPException(status_code=404, detail="Demo therapist account not found")
     return AuthResponse(access_token=create_access_token(th), therapist=_to_out(th), mode="demo")
+
+
+@router.post("/google-session", response_model=AuthResponse)
+def google_session(req: GoogleAuthRequest, db: Session = Depends(get_db)):
+    email = req.email.lower().strip()
+    th = db.query(Therapist).filter(Therapist.email == email).first()
+    if not th:
+        th = Therapist(
+            email=email,
+            name=req.name.strip(),
+            password_hash=hash_password(f"google_oauth_{req.firebase_uid}"),
+            role="Google Authenticated Therapist",
+            clinic_name="EngageAble AI Cloud",
+            is_demo=False,
+        )
+        db.add(th)
+        db.commit()
+        db.refresh(th)
+    return AuthResponse(access_token=create_access_token(th), therapist=_to_out(th), mode="google")
 
 
 @router.get("/me", response_model=TherapistOut)

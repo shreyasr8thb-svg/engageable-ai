@@ -9,8 +9,17 @@ export const RegisterPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('Behavioral Therapist');
   const [clinicName, setClinicName] = useState('Inclusive Care Center');
-  const { register, loading, error } = useAuthStore();
+  const { register, googleLogin, loading, error } = useAuthStore();
   const navigate = useNavigate();
+
+  const handleGoogle = async () => {
+    try {
+      await googleLogin();
+      navigate('/therapist');
+    } catch {
+      // handled
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,8 +40,17 @@ export const RegisterPage: React.FC = () => {
             <span>EngageAble AI</span>
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Therapist Registration</h1>
-          <p className="text-xs text-slate-500">Create a local therapist profile to plan sessions and review progress.</p>
+          <p className="text-xs text-slate-500">Create a therapist profile or continue with Google Authentication.</p>
         </div>
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleGoogle}
+          className="w-full py-2.5 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 font-bold text-xs hover:bg-slate-50 dark:hover:bg-slate-800"
+        >
+          Sign up with Google (Firebase Auth)
+        </button>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>

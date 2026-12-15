@@ -14,9 +14,20 @@ import { BuddyMascot, type CharacterAvatar } from '../animations/BuddyMascot';
 import { useAuthStore } from '../stores/useAuthStore';
 
 export const LandingPage: React.FC = () => {
-  const { demoLogin, loading } = useAuthStore();
+  const { demoLogin, googleLogin, loading } = useAuthStore();
   const [heroAvatar, setHeroAvatar] = useState<CharacterAvatar>('pip');
+  const [googleErr, setGoogleErr] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  const handleGoogleTherapistLogin = async () => {
+    setGoogleErr(null);
+    try {
+      await googleLogin();
+      navigate('/therapist');
+    } catch (e: any) {
+      setGoogleErr(e?.message || 'Google Sign-In could not complete.');
+    }
+  };
 
   const handleOneClickDemo = async () => {
     try {
@@ -102,6 +113,20 @@ export const LandingPage: React.FC = () => {
             </Link>
             <button
               type="button"
+              disabled={loading}
+              onClick={handleGoogleTherapistLogin}
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 font-bold text-slate-800 dark:text-slate-100 hover:border-lavender-400 shadow-sm"
+            >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+              </svg>
+              Therapist Google Sign-In
+            </button>
+            <button
+              type="button"
               onClick={handleOneClickDemo}
               className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-lavender-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 hover:border-lavender-400"
             >
@@ -116,18 +141,27 @@ export const LandingPage: React.FC = () => {
             </button>
           </div>
 
+          {googleErr && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center justify-between gap-2">
+              <span>{googleErr}</span>
+              <Link to="/login" className="underline font-bold shrink-0">
+                Go to Login
+              </Link>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 p-3 rounded-xl border border-lavender-100 dark:border-slate-700">
               <CheckCircle2 className="w-4 h-4 text-calmteal-600 shrink-0" />
-              <span>Grok AI + Gemini + Full Offline Mode</span>
+              <span>Interactive 3D Videos + Eye-Comfort Shield</span>
             </div>
             <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 p-3 rounded-xl border border-lavender-100 dark:border-slate-700">
               <Volume2 className="w-4 h-4 text-lavender-600 shrink-0" />
-              <span>English, Kannada, Hindi &amp; Tamil</span>
+              <span>Live Child Webcam View &amp; Google Auth</span>
             </div>
             <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 p-3 rounded-xl border border-lavender-100 dark:border-slate-700">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Non-Diagnostic &amp; Child-Safe</span>
+              <span>Grok + Gemini + Multilingual Offline Mode</span>
             </div>
           </div>
         </div>

@@ -30,6 +30,8 @@ import {
 } from 'recharts';
 import { CALMSTEP_3D_VIDEOS } from '../data/calmstep3DVideos';
 import { CALMSTEP_ACTIVITIES, type AdaptationMode, type CalmStepCategory } from '../data/calmstepActivities';
+import { CalmStep3DVideoTheater } from '../components/CalmStep3DVideoTheater';
+import { WebcamInterestTracker } from '../components/WebcamInterestTracker';
 import { TherapistLayout } from '../layouts/TherapistLayout';
 import { downloadVideoReactionReportPdf } from '../services/pdfReport';
 import { isSupabaseClientConfigured } from '../services/supabase';
@@ -73,6 +75,9 @@ export const CalmStepTherapistPage: React.FC = () => {
     play3DVideo,
     toggleVideoPlay,
     toggleEyeComfort,
+    logVideoReaction,
+    setLiveCamPreviewFrame,
+    setWebcamTelemetry,
     setAdaptationMode,
     setActiveActivity,
     logResponse,
@@ -209,6 +214,15 @@ export const CalmStepTherapistPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Live 3D Video Preview on Therapist Dashboard */}
+          <CalmStep3DVideoTheater
+            video={activeVideo}
+            isPlaying={videoIsPlaying}
+            eyeComfortMode={eyeComfortMode}
+            compactPreview={true}
+            audioEnabled={false}
+          />
+
           <div className="space-y-2">
             {CALMSTEP_3D_VIDEOS.map((vid) => {
               const isCurrent = childViewMode === 'videos' && activeVideo.id === vid.id;
@@ -277,7 +291,7 @@ export const CalmStepTherapistPage: React.FC = () => {
           </div>
 
           {/* Live Mirror Box */}
-          <div className="rounded-2xl bg-slate-900 text-white h-40 flex flex-col items-center justify-center overflow-hidden relative border border-slate-700">
+          <div className="rounded-2xl bg-slate-900 text-white h-48 flex flex-col items-center justify-center overflow-hidden relative border border-slate-700">
             {liveCamPreviewFrame ? (
               <>
                 <img
@@ -286,7 +300,7 @@ export const CalmStepTherapistPage: React.FC = () => {
                   className="w-full h-full object-cover -scale-x-100"
                 />
                 <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-emerald-600/90 text-[10px] font-bold">
-                  LIVE LOCAL MIRROR &bull; {webcamInterestScore}% {webcamStateLabel}
+                  LIVE CHILD WEBCAM &bull; {webcamInterestScore}% {webcamStateLabel}
                 </span>
               </>
             ) : (
@@ -295,7 +309,7 @@ export const CalmStepTherapistPage: React.FC = () => {
                 <div className="text-xs font-bold text-slate-200">
                   {webcamActive
                     ? `Webcam Telemetry Active (${webcamInterestScore}% • ${webcamStateLabel})`
-                    : 'Enable Webcam on Child 3D Stage tab to view live reactions here'}
+                    : 'Waiting for Child Webcam — enable on Child Stage or directly below'}
                 </div>
                 <p className="text-[11px] text-slate-400">
                   Zero video frames are stored or uploaded to servers.
@@ -303,6 +317,16 @@ export const CalmStepTherapistPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Single-Device / Direct Therapist Webcam Activation */}
+          <WebcamInterestTracker
+            onTelemetry={setWebcamTelemetry}
+            onLivePreviewFrame={setLiveCamPreviewFrame}
+            onReactionCaptured={(label) => logVideoReaction(label, 'webcam_observed')}
+            onAttentionDip={() =>
+              triggerCalmReset('Webcam detected attention dip — launching 15-second 3D Calm Reset.')
+            }
+          />
 
           {/* Live Captured Reaction Report Timeline */}
           <div className="space-y-2">

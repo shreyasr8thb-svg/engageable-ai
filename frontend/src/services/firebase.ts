@@ -3,7 +3,9 @@ import { getAnalytics, isSupported as isAnalyticsSupported, logEvent, type Analy
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  GoogleAuthProvider,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type Auth,
@@ -73,6 +75,46 @@ export async function firebaseTherapistLogout() {
   const { auth } = initFirebaseServices();
   if (!auth) return;
   await signOut(auth).catch(() => {});
+}
+
+export async function firebaseGoogleSignIn(): Promise<{
+  email: string;
+  name: string;
+  uid: string;
+  photoUrl?: string;
+}> {
+  const { auth } = initFirebaseServices();
+  if (!auth) {
+    throw new Error('Firebase is not configured in this environment.');
+  }
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    return {
+      email: user.email || '',
+      name: user.displayName || user.email?.split('@')[0] || 'Therapist',
+      uid: user.uid,
+      photoUrl: user.photoURL || undefined,
+    };
+  } catch (err: any) {
+    const code = err?.code || '';
+    if (code === 'auth/unauthorized-domain') {
+      throw new Error(
+        `Add "${window.location.hostname}" to Firebase Console -> Authentication -> Settings -> Authorized domains.`
+      );
+    }
+    if (code === 'auth/operation-not-allowed') {
+      throw new Error(
+        'Enable Google Sign-In provider inside Firebase Console (project spark-a73bb) -> Authentication -> Sign-in method.'
+      );
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      throw new Error('Google sign-in popup was closed before finishing.');
+    }
+    throw new Error(err?.message || 'Google sign-in failed.');
+  }
 }
 
 /**

@@ -163,7 +163,7 @@ export const CalmStepChildPage: React.FC = () => {
             video={activeVideo}
             isPlaying={videoIsPlaying}
             eyeComfortMode={eyeComfortMode}
-            reducedMotion={config.reduced_motion}
+            audioEnabled={audioOn}
             onTogglePlay={toggleVideoPlay}
             onReplay={() => {
               if (!videoIsPlaying) toggleVideoPlay();

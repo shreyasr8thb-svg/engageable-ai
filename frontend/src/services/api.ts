@@ -39,6 +39,11 @@ export const api = {
 
   // Auth
   demoLogin: () => request<{ access_token: string; therapist: any; mode: string }>('/auth/demo-login', { method: 'POST' }),
+  googleSession: (payload: { email: string; name: string; firebase_uid: string; photo_url?: string }) =>
+    request<{ access_token: string; therapist: any; mode: string }>('/auth/google-session', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   login: (email: string, password: string) =>
     request<{ access_token: string; therapist: any }>('/auth/login', {
       method: 'POST',

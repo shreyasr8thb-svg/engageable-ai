@@ -93,6 +93,30 @@ export function playGentleChime(enabled: boolean): void {
   }
 }
 
+/** Play a calm pentatonic sine note for interactive 3D object taps. */
+export function playSoftHarmonic(stepIndex: number, enabled: boolean): void {
+  if (!enabled || typeof window === 'undefined') return;
+  const notes = [523.25, 587.33, 659.25, 783.99, 880.0]; // C5 D5 E5 G5 A5
+  const freq = notes[Math.abs(stepIndex) % notes.length];
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.055, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.44);
+  } catch {
+    // ignore
+  }
+}
+
 export function isSpeechRecognitionSupported(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);

@@ -31,3 +31,10 @@ class AuthResponse(BaseModel):
     token_type: str = "bearer"
     therapist: TherapistOut
     mode: str = "local"
+
+
+class GoogleAuthRequest(BaseModel):
+    email: EmailStr
+    name: str = Field(..., min_length=1, max_length=120)
+    firebase_uid: str = Field(..., min_length=2, max_length=128)
+    photo_url: Optional[str] = None

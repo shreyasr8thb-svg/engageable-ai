@@ -243,3 +243,18 @@ def test_repeated_struggle_triggers_break_suggestion_and_grok_fallback(monkeypat
         assert summary.status_code == 200
         assert "summary" in summary.json()
 
+        # Google OAuth therapist session exchange
+        g_res = client.post(
+            "/api/auth/google-session",
+            json={
+                "email": "dr.meera.google@clinic.example",
+                "name": "Dr. Meera Google",
+                "firebase_uid": "uid_test_12345",
+            },
+        )
+        assert g_res.status_code == 200
+        g_data = g_res.json()
+        assert g_data["mode"] == "google"
+        assert g_data["therapist"]["email"] == "dr.meera.google@clinic.example"
+        assert len(g_data["access_token"]) > 10
+

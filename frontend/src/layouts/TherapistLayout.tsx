@@ -39,7 +39,7 @@ export const TherapistLayout: React.FC<{ title: string; subtitle?: string; child
   children,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { therapist, logout } = useAuthStore();
+  const { therapist, authMode, googleLogin, logout } = useAuthStore();
   const { config, update } = useAccessibilityStore();
   const navigate = useNavigate();
 
@@ -100,11 +100,13 @@ export const TherapistLayout: React.FC<{ title: string; subtitle?: string; child
         </div>
 
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <div className="px-2">
+          <div className="px-2 space-y-0.5">
             <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
               {therapist?.name || 'Dr. Ananya Rao (Demo)'}
             </div>
-            <div className="text-[11px] text-slate-500 truncate">{therapist?.clinic_name || 'Local Prototype Mode'}</div>
+            <div className="text-[11px] text-slate-500 truncate">
+              {authMode === 'google' ? 'Verified via Google Auth' : therapist?.clinic_name || 'Local Prototype Mode'}
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -188,6 +190,15 @@ export const TherapistLayout: React.FC<{ title: string; subtitle?: string; child
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {authMode !== 'google' && (
+              <button
+                type="button"
+                onClick={() => googleLogin().catch(() => navigate('/login'))}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+              >
+                <span>Google Sign-In</span>
+              </button>
+            )}
             <Link
               to="/settings/ai"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-lavender-200 dark:border-slate-700 text-xs font-semibold text-lavender-700 dark:text-lavender-300 hover:bg-lavender-50 dark:hover:bg-slate-800"
